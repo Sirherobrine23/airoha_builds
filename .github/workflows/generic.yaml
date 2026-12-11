@@ -104,7 +104,7 @@ jobs:
             /usr/local/share/powershell \
             /usr/share/dotnet \
             /usr/share/swift
-          df -h
+          df -h ./
           free -h
           mkdir logs || echo "Logs directory already exists"
 
@@ -128,14 +128,12 @@ jobs:
         uses: actions/cache/restore@v5
         id: ccache_restore
         with:
-          key: openwrt_cache_${{ runner.os }}_${{ runner.arch }}_${{ hashFiles('**/.config') }}
+          key: openwrt_cache_${{ runner.os }}_${{ runner.arch }}_${{ github.repository }}_${{ inputs.config_file }}
           path: |
             .ccache
             build_dir
             staging_dir
             bin/packages
-            tmp
-            dl
 
       - name: Run feed script
         if: ${{ inputs.script_feed != '' }}
@@ -164,25 +162,21 @@ jobs:
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Package cleanup
-        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} package/cleanup V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Tools compile
-        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} tools/compile V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Toolchain compile
-        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} toolchain/compile V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Toolchain install
-        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} toolchain/install V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
@@ -229,8 +223,6 @@ jobs:
             build_dir
             staging_dir
             bin/packages
-            tmp
-            dl
 
       - name: Clean files
         run: |

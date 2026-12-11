@@ -1,5 +1,5 @@
-name: Airoha EN7523 build
-run-name: Airoha EN7523 build - ${{ github.run_number }} (${{ github.run_id }}) - Actor ${{ github.actor || 'Unknown' }}
+name: Airoha build
+run-name: Airoha build - ${{ github.run_number }} (${{ github.run_id }}) - Actor ${{ github.actor || 'Unknown' }}
 
 on:
   push:
@@ -44,10 +44,13 @@ jobs:
       matrix:
         target:
           - en751221
+          - en751627
           - en7528
           - en7580
           - en7523
           - an7581
+          - an7552
+          - an7583
     secrets: inherit
     with:
       verbose: ${{ github.event_name == 'workflow_dispatch' && inputs.verbose || 's' }}
