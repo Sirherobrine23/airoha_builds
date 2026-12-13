@@ -162,24 +162,58 @@ jobs:
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Package cleanup
+        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} package/cleanup V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Tools compile
+        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} tools/compile V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Toolchain compile
+        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} toolchain/compile V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
 
       - name: Toolchain install
+        if: steps.ccache_restore.outputs.cache-hit != 'true'
         run: make -j${{env.make_jobs}} toolchain/install V=${{ env.verbose }}
           CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR"
           CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
+
+      - name: Verify toolchain
+        run: |
+          set -euo pipefail
+
+          compiler=""
+          for candidate in staging_dir/toolchain-*/bin/*-gcc; do
+            if [[ -x "$candidate" ]]; then
+              compiler="$candidate"
+              break
+            fi
+          done
+
+          if [[ -z "$compiler" ]]; then
+            echo "No compiler found, toolchain may not have been built correctly."
+
+            make -j${{ env.make_jobs }} toolchain/compile V=${{ env.verbose }} CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR" CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
+            make -j${{ env.make_jobs }} toolchain/install V=${{ env.verbose }} CONFIG_CCACHE_DIR="$CONFIG_CCACHE_DIR" CONFIG_BUILD_LOG_DIR="$CONFIG_BUILD_LOG_DIR"
+            exit 0
+          fi
+
+          echo "Compiler: $compiler"
+          "$compiler" -dumpmachine
+
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+
+          printf 'int main(void) { return 0; }\n' > "$tmpdir/probe.c"
+          "$compiler" "$tmpdir/probe.c" -o "$tmpdir/probe"
+          file "$tmpdir/probe"
 
       - name: Target compiler
         run: make -j${{env.make_jobs}} target/compile V=${{ env.verbose }}
